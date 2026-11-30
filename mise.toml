@@ -8,7 +8,7 @@
 "conda:git-lfs" = { version = "3.8.1", channel = "conda-forge" }
 # Kizz's tracer supports only Linux x86_64.
 "github:Sakura-Industries-LLC/kizz" = { version = "0.0.2", os = ["linux/x64"], strip_components = 1, bin_path = ".", filter_bins = "kizz" }
-"github:Sakura-Industries-LLC/CBORK" = { version = "0.0.21", strip_components = 1, bin_path = ".", filter_bins = "cbork" }
+"github:Sakura-Industries-LLC/CBORK" = { version = "0.0.22", strip_components = 1, bin_path = ".", filter_bins = "cbork" }
 "aqua:rvben/rumdl" = "0.3.10"
 "node" = "26.13.1"
 "npm:npm" = "12.2.3"
@@ -38,8 +38,8 @@
 # 0.82.0 has a mismatched signing identity; tools/outdated.py skips that release.
 "aqua:max-sixty/worktrunk" = "0.83.0"
 "npm:cspell" = "10.6.0"
-"npm:oxlint" = "1.95.0"
-"npm:oxfmt" = "0.80.0"
+"npm:oxlint" = "1.96.0"
+"npm:oxfmt" = "0.81.0"
 "npm:tree-sitter-cli" = "0.27.2"
 "npm:typescript-language-server" = "6.1.0"
 "npm:yaml-language-server" = "2.0.0"
