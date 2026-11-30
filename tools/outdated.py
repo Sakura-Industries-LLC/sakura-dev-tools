@@ -11,7 +11,9 @@ from __future__ import annotations
 
 import argparse
 import json
+import os
 import re
+import shutil
 import subprocess
 import tomllib
 import urllib.error
@@ -24,7 +26,14 @@ from pathlib import Path
 from rich.console import Console
 from rich.prompt import Confirm
 
-console = Console()
+console = Console(highlight=False)
+
+
+def print_version(key: str, current: str, latest: str) -> None:
+    """Keep unchanged pins neutral and highlight the entire update line."""
+    changed = current != latest
+    value = f"{current} -> {latest}" if changed else current
+    console.print(f"{key}: {value}", style="green" if changed else None, markup=False)
 
 
 def main() -> int:
@@ -39,17 +48,16 @@ def main() -> int:
         console.print("[red]Both .env and mise.toml are required.[/red]")
         return 1
     try:
-        update_mise_pins(config_path, update=args.update)
+        github_token = get_github_token()
+        update_mise_pins(config_path, update=args.update, github_token=github_token)
         update_android_pins(repo_root, update=args.update)
-        update_image_pins(env_path, update=args.update)
+        update_image_pins(env_path, update=args.update, github_token=github_token)
         env_values = read_env(env_path)
         secrets = read_env(secrets_path) if secrets_path.exists() else {}
-        latest_gopls = latest_go_module_version("golang.org/x/tools/gopls")
         latest_debian = latest_debian_slim_tag(env_values["DEBIAN_TAG"], secrets=secrets)
-        handle_latest_versions(
+        handle_latest_debian(
             env_path=env_path,
             current_debian=env_values["DEBIAN_TAG"], latest_debian=latest_debian,
-            current_gopls=env_values["GOPLS_VERSION"], latest_gopls=latest_gopls,
             update=args.update,
         )
     except (RuntimeError, urllib.error.URLError, subprocess.CalledProcessError) as error:
@@ -75,16 +83,48 @@ def write_mise_version(path: Path, key: str, version: str) -> None:
     path.write_text(content)
 
 
-def update_mise_pins(path: Path, *, update: bool) -> None:
+def get_github_token() -> str | None:
+    """Read an explicit token or ask gh for the active github.com login."""
+    for name in ("MISE_GITHUB_TOKEN", "GITHUB_API_TOKEN", "GH_TOKEN", "GITHUB_TOKEN"):
+        if token := os.environ.get(name, "").strip():
+            return token
+    if shutil.which("gh") is None:
+        return None
+    result = subprocess.run(
+        ["gh", "auth", "token", "--hostname", "github.com"],
+        capture_output=True, text=True, check=False,
+    )
+    if result.returncode != 0:
+        return None
+    return result.stdout.strip() or None
+
+
+def update_mise_pins(path: Path, *, update: bool, github_token: str | None = None) -> None:
     """Resolve latest versions without installing tools or creating a lockfile."""
     config = tomllib.loads(path.read_text())
     subprocess.run(["mise", "trust", str(path)], cwd=path.parent, check=True)
+    # Update checks need fresh upstream releases, not mise's cached snapshots.
+    lookup_env = {**os.environ, "MISE_USE_VERSIONS_HOST": "false",
+                  "MISE_FETCH_REMOTE_VERSIONS_CACHE": "0s"}
+    if github_token:
+        lookup_env["MISE_GITHUB_TOKEN"] = github_token
 
-    def resolve(key: str) -> tuple[str, str]:
+    def resolve(key: str) -> tuple[str, str | None]:
         request = "java@temurin-21" if key == "java" else key
-        result = subprocess.check_output(["mise", "latest", request], cwd=path.parent, text=True).strip()
+        result = subprocess.check_output(
+            ["mise", "latest", request, "--minimum-release-age", "0s"],
+            cwd=path.parent, env=lookup_env, text=True,
+        ).strip()
+        # Mise can succeed without an eligible version.
+        if not result:
+            return key, None
         if not exact_version(result):
             raise RuntimeError(f"Invalid release returned for {key}: {result!r}")
+        # The recovery release was signed from the wrong tag; keep verification enabled.
+        # https://github.com/max-sixty/worktrunk/issues/4829
+        if key == "aqua:max-sixty/worktrunk" and result == "0.82.0":
+            console.print(f"{key}: skipping {result}; upstream signing identity mismatch (issue #4829)")
+            return key, None
         if key == "java" and not result.startswith("temurin-21."):
             raise RuntimeError(f"Refusing to upgrade Java beyond 21: {result}")
         return key, result
@@ -97,45 +137,83 @@ def update_mise_pins(path: Path, *, update: bool) -> None:
         current = pin["version"] if isinstance(pin, dict) else pin
         if not exact_version(current):
             raise RuntimeError(f"Expected an exact pin for {key}: {current}")
+        if latest is None:
+            console.print(f"{key}: retaining {current}; no eligible release (check minimum_release_age or skipped releases)")
+            continue
         # A publisher may mark an older maintenance release as its latest.
-        newer = tuple(map(int, re.findall(r"\d+", latest))) > tuple(map(int, re.findall(r"\d+", current)))
+        newer = version_order(key, latest) > version_order(key, current)
         if latest != current and not newer:
             console.print(f"{key}: retaining {current}; publisher latest is older ({latest})")
             continue
-        console.print(f"{key}: {current} -> {latest}")
+        if key == "java" and newer and not temurin_linux_assets_available(latest, github_token=github_token):
+            console.print(f"{key}: retaining {current}; {latest} lacks published Linux x64 or ARM64 JDK assets")
+            continue
+        print_version(key, current, latest)
         if update and newer:
             write_mise_version(path, key, latest)
 
 
-def latest_github_release(repository: str) -> str:
+def version_order(key: str, version: str) -> tuple[tuple[int, ...], ...]:
+    # Compare the Java release before the build number, including four-part releases.
+    parts = version.split("+", 1) if key == "java" else [version]
+    return tuple(tuple(map(int, re.findall(r"\d+", part))) for part in parts)
+
+
+def github_release(repository: str, release: str, *, github_token: str | None) -> dict:
     request = urllib.request.Request(
-        f"https://api.github.com/repos/{repository}/releases/latest",
+        f"https://api.github.com/repos/{repository}/releases/{release}",
         headers={"User-Agent": "sakura-dev-tools"},
     )
+    if github_token:
+        request.add_unredirected_header("Authorization", f"Bearer {github_token}")
     with urllib.request.urlopen(request, timeout=30) as response:
-        return json.load(response)["tag_name"].removeprefix("v")
+        return json.load(response)
 
 
-def update_image_pins(env_path: Path, *, update: bool) -> None:
+def latest_github_release(repository: str, *, github_token: str | None) -> str:
+    return github_release(repository, "latest", github_token=github_token)["tag_name"].removeprefix("v")
+
+
+def temurin_linux_assets_available(version: str, *, github_token: str | None) -> bool:
+    # Mise appends .0.LTS to the build number in its Temurin pins.
+    match = re.fullmatch(r"temurin-(21(?:\.\d+){2,3})\+(\d+)\.0\.LTS", version)
+    if not match:
+        return False
+    release, build = match.groups()
+    try:
+        metadata = github_release(
+            "adoptium/temurin21-binaries", f"tags/jdk-{release}%2B{build}", github_token=github_token,
+        )
+    except urllib.error.HTTPError as error:
+        if error.code == 404:
+            return False
+        raise
+    assets = {asset["name"] for asset in metadata["assets"] if asset["state"] == "uploaded"}
+    return all(f"OpenJDK21U-jdk_{arch}_linux_hotspot_{release}_{build}.tar.gz" in assets
+               for arch in ("x64", "aarch64"))
+
+
+def latest_proverif_pins() -> dict[str, str]:
+    """Read the current ProVerif source archive version and checksum from opam."""
+    with urllib.request.urlopen("https://opam.ocaml.org/packages/proverif/", timeout=30) as response:
+        metadata = response.read().decode()
+    version = re.search(r'https://proverif\.inria\.fr/proverif([0-9]+\.[0-9]+(?:\.[0-9]+)*)\.tar\.gz', metadata)
+    checksum = re.search(r'\bsha256=([0-9a-f]{64})\b', metadata)
+    if not version or not checksum:
+        raise RuntimeError("Could not resolve the ProVerif source version and checksum from opam")
+    return {"PROVERIF_VERSION": version[1], "PROVERIF_SHA256": checksum[1]}
+
+
+def update_image_pins(env_path: Path, *, update: bool, github_token: str | None = None) -> None:
     """Resolve tools installed by dedicated image stages from their upstreams."""
-    with urllib.request.urlopen("https://crates.io/api/v1/crates/cargo-nextest", timeout=30) as response:
-        nextest = json.load(response)["crate"]["max_stable_version"]
-    # Git has numbered tags but does not publish GitHub release objects.
-    tags = subprocess.check_output(
-        ["git", "ls-remote", "--tags", "--refs", "https://github.com/git/git.git"], text=True,
-    )
-    git_versions = re.findall(r"refs/tags/v([0-9]+\.[0-9]+\.[0-9]+)$", tags, re.MULTILINE)
-    if not git_versions:
-        raise RuntimeError("No stable Git tags found")
-    git = max(git_versions, key=lambda version: tuple(map(int, version.split("."))))
     with urllib.request.urlopen("https://static.rust-lang.org/dist/channel-rust-nightly.toml", timeout=30) as response:
         nightly = "nightly-" + tomllib.loads(response.read().decode())["date"]
-    values = {"MISE_VERSION": latest_github_release("jdx/mise"),
-              "NEXTEST_VERSION": nextest, "GIT_VERSION": git,
-              "RUST_NIGHTLY_VERSION": nightly}
+    values = {"MISE_VERSION": latest_github_release("jdx/mise", github_token=github_token),
+              "DRAWIO_VERSION": latest_github_release("jgraph/drawio-desktop", github_token=github_token),
+              "RUST_NIGHTLY_VERSION": nightly, **latest_proverif_pins()}
     current = read_env(env_path)
     for key, value in values.items():
-        console.print(f"{key}: {current.get(key, '<unset>')} -> {value}")
+        print_version(key, current.get(key, "<unset>"), value)
         if update and current.get(key) != value:
             write_env_value(env_path, key, value)
 
@@ -198,7 +276,7 @@ def update_android_pins(repo_root: Path, *, update: bool) -> None:
     current = read_env(env_path)
     for key, value in values.items():
         if current.get(key) != value:
-            console.print(f"[yellow]{key}:[/yellow] {current.get(key, '<unset>')} -> {value}")
+            print_version(key, current.get(key, "<unset>"), value)
             if update:
                 write_env_value(env_path, key, value)
 
@@ -231,18 +309,6 @@ def write_env_value(path: Path, key: str, value: str) -> None:
         output.append(f"{key}={value}")
 
     path.write_text("\n".join(output) + "\n")
-
-
-def latest_go_module_version(module: str) -> str:
-    """Resolve the latest tagged version of a Go module."""
-    url = f"https://proxy.golang.org/{module}/@latest"
-    with urllib.request.urlopen(url, timeout=30) as response:
-        payload = json.load(response)
-
-    version = payload.get("Version", "")
-    if not version.startswith("v"):
-        raise RuntimeError(f"invalid version returned for {module!r}: {version!r}")
-    return version.removeprefix("v")
 
 
 @dataclass(frozen=True, order=True)
@@ -417,46 +483,29 @@ def debian_manifest_digest(tag: str) -> str:
     return digest
 
 
-def handle_latest_versions(
+def handle_latest_debian(
     *,
     env_path: Path,
     current_debian: str,
     latest_debian: DebianSlimTag,
-    current_gopls: str,
-    latest_gopls: str,
     update: bool,
 ) -> None:
-    """Report and optionally update the latest Debian and gopls versions."""
+    """Report and optionally update the Debian pin."""
     latest_tag = latest_debian.tag
 
     with console.status(f"resolving debian:{latest_tag} digest ...", spinner="dots"):
         latest_pinned = f"{latest_tag}@{debian_manifest_digest(latest_tag)}"
 
-    console.print(f"Latest Debian: {current_debian}, {latest_pinned}")
-    console.print(f"Latest Gopls: {current_gopls}, {latest_gopls}")
-
-    debian_changed = current_debian != latest_pinned
-    gopls_changed = current_gopls != latest_gopls
-    if not debian_changed and not gopls_changed:
+    print_version("Latest Debian", current_debian, latest_pinned)
+    if current_debian == latest_pinned:
         console.print("[green]All latest versions are selected.[/green]")
         return
 
-    if not update:
+    if not update or not Confirm.ask("Update to Latest", default=False):
         return
 
-    if not Confirm.ask("Update to Latest", default=False):
-        return
-
-    if debian_changed:
-        write_env_value(env_path, "DEBIAN_TAG", latest_pinned)
-        console.print(
-            f"[green]updated DEBIAN_TAG:[/green] {current_debian} -> {latest_pinned}"
-        )
-    if gopls_changed:
-        write_env_value(env_path, "GOPLS_VERSION", latest_gopls)
-        console.print(
-            f"[green]updated GOPLS_VERSION:[/green] {current_gopls} -> {latest_gopls}"
-        )
+    write_env_value(env_path, "DEBIAN_TAG", latest_pinned)
+    print_version("updated DEBIAN_TAG", current_debian, latest_pinned)
 
 
 if __name__ == "__main__":

@@ -12,10 +12,12 @@ moon-setup:
     moon sync config-schemas
 
 # Check if anything is outdated
-outdated: (_container-mount "./tools/outdated.py")
+outdated:
+    ./tools/outdated.py
 
 # Check if any tools have updates and update to their latest versions
-outdated-update: (_container-mount "./tools/outdated.py --update")
+outdated-update:
+    ./tools/outdated.py --update
 
 # Build the container setup for the native platform, or all release platforms.
 build-setup *args:
@@ -64,16 +66,11 @@ _build-setup:
         --build-arg DEBIAN_TAG .
 
     pdf2htmlex_builder_pid=
-    git_builder_pid=
     cleanup() {
         status=$?
         if [[ -n "${pdf2htmlex_builder_pid}" ]]; then
             kill "${pdf2htmlex_builder_pid}" 2>/dev/null || true
             wait "${pdf2htmlex_builder_pid}" 2>/dev/null || true
-        fi
-        if [[ -n "${git_builder_pid}" ]]; then
-            kill "${git_builder_pid}" 2>/dev/null || true
-            wait "${git_builder_pid}" 2>/dev/null || true
         fi
         exit "${status}"
     }
@@ -87,14 +84,9 @@ _build-setup:
     podman_build -f tools/Containerfile.01-mise -t sakura-dev-tools:01-mise \
         --build-arg MISE_VERSION .
     podman_build -f tools/Containerfile.02-rust -t sakura-dev-tools:02-rust \
-        --build-arg NEXTEST_VERSION --build-arg RUST_NIGHTLY_VERSION .
-    podman_build -f tools/Containerfile.02a-git-builder \
-        -t sakura-dev-tools:02a-git-builder \
-        --build-arg GIT_VERSION . &
-    git_builder_pid=$!
+        --build-arg RUST_NIGHTLY_VERSION .
 
-    podman_build -f tools/Containerfile.03-go -t sakura-dev-tools:03-go \
-        --build-arg GOPLS_VERSION .
+    podman_build -f tools/Containerfile.03-go -t sakura-dev-tools:03-go .
 
     podman_build -f tools/Containerfile.04-android \
         -t sakura-dev-tools:04-android .
@@ -105,12 +97,8 @@ _build-setup:
     podman_build -f tools/Containerfile.05-pdf2htmlex \
         -t sakura-dev-tools:05-pdf2htmlex .
 
-    wait "${git_builder_pid}"
-    git_builder_pid=
-
-    podman_build -f tools/Containerfile.06-git \
-        -t sakura-dev-tools:06-git .
-    podman_build -f tools/Containerfile.zz-tools -t sakura-dev-tools:latest-all .
+    podman_build -f tools/Containerfile.zz-tools -t sakura-dev-tools:latest-all \
+        --build-arg DRAWIO_VERSION --build-arg PROVERIF_VERSION --build-arg PROVERIF_SHA256 .
     # Flatten the completed image without rerunning installation or losing metadata.
     printf 'FROM sakura-dev-tools:latest-all\n' | \
         podman_build --pull=never --squash-all -f - -t sakura-dev-tools:latest .
