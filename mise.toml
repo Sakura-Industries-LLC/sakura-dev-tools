@@ -8,7 +8,7 @@
 "conda:git-lfs" = { version = "3.8.1", channel = "conda-forge" }
 # Kizz's tracer supports only Linux x86_64.
 "github:Sakura-Industries-LLC/kizz" = { version = "0.0.2", os = ["linux/x64"], strip_components = 1, bin_path = ".", filter_bins = "kizz" }
-"github:Sakura-Industries-LLC/CBORK" = { version = "0.0.23", strip_components = 1, bin_path = ".", filter_bins = "cbork" }
+"github:Sakura-Industries-LLC/CBORK" = { version = "0.0.24", strip_components = 1, bin_path = ".", filter_bins = "cbork" }
 "aqua:rvben/rumdl" = "0.3.10"
 "node" = "26.14.0"
 "npm:npm" = "12.2.3"
