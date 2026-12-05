@@ -87,6 +87,10 @@ Commands run directly without mise shims, shell activation, or `mise exec`, incl
 Npm global installs use `/usr/local`, and Go's `GOBIN` is `/usr/local/bin`; Cargo retains `/root/.cargo` and `/root/.rustup`.
 Gradle projects can continue to use their own Gradle wrapper.
 
+Robot Framework is installed through mise's PyPI backend using the pinned Python and uv tools.
+The `robot` and `rebot` commands are available on the static image `PATH`.
+Run suites with `robot --outputdir results tests/` and combine results with `rebot results/output.xml`.
+
 The Rust layer installs the exact `RUST_NIGHTLY_VERSION` from `.env` and exposes it through the existing `+nightly` name.
 `cargo-nextest` is installed through mise's Aqua backend.
 Git and Git LFS are installed from conda-forge through mise.

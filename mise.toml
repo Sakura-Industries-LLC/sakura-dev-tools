@@ -7,7 +7,7 @@
 "conda:git" = { version = "2.56.1", channel = "conda-forge" }
 "conda:git-lfs" = { version = "3.8.1", channel = "conda-forge" }
 # Kizz's tracer supports only Linux x86_64.
-"github:Sakura-Industries-LLC/kizz" = { version = "0.0.4", os = ["linux/x64"], strip_components = 1, bin_path = ".", filter_bins = "kizz" }
+"github:Sakura-Industries-LLC/kizz" = { version = "0.0.9", os = ["linux/x64"], strip_components = 1, bin_path = ".", filter_bins = "kizz" }
 "github:Sakura-Industries-LLC/CBORK" = { version = "0.0.27", strip_components = 1, bin_path = ".", filter_bins = "cbork" }
 "aqua:rvben/rumdl" = "0.3.10"
 "node" = "26.14.0"
@@ -28,26 +28,27 @@
 "github:jgm/pandoc" = { version = "3.14", strip_components = 1, bin_path = "bin", matching = "linux-" }
 "aqua:typst/typst" = "0.15.1"
 "aqua:typstyle-rs/typstyle" = "0.15.3"
-"aqua:Myriad-Dreamin/tinymist" = "0.15.12"
-"github:Myriad-Dreamin/tinymist" = { version = "0.15.12", matching = "typlite-", filter_bins = "typlite" }
+"aqua:Myriad-Dreamin/tinymist" = "0.15.14"
+"github:Myriad-Dreamin/tinymist" = { version = "0.15.14", matching = "typlite-", filter_bins = "typlite" }
 "github:ewhauser/shuck" = { version = "0.2.12", matching = "shuck-cli-" }
 "python" = "3.15.2"
+"pypi:robotframework" = "7.5.1"
 "zig" = "0.17.1"
 "aqua:opentofu/opentofu" = "1.13.11"
 "aqua:zellij-org/zellij" = "0.46.1"
 # 0.82.0 has a mismatched signing identity; tools/outdated.py skips that release.
 "aqua:max-sixty/worktrunk" = "0.83.0"
-"npm:cspell" = "10.6.0"
+"npm:cspell" = "10.7.0"
 "npm:oxlint" = "1.96.0"
 "npm:oxfmt" = "0.81.0"
 "npm:tree-sitter-cli" = "0.27.2"
 "npm:typescript-language-server" = "6.1.0"
 "npm:yaml-language-server" = "2.0.0"
 "aqua:cargo-bins/cargo-binstall" = "1.29.0"
-"aqua:EmbarkStudios/cargo-deny" = "0.22.2"
+"aqua:EmbarkStudios/cargo-deny" = "0.22.3"
 "aqua:astral-sh/ruff" = "0.17.6"
-"aqua:astral-sh/uv" = "0.13.12"
-"aqua:astral-sh/ty" = "1.0.0"
+"aqua:astral-sh/uv" = "0.13.13"
+"aqua:astral-sh/ty" = "1.2.0"
 
 # The Wails CLI is a pure-Go build tool, but with cgo enabled its Linux build
 # compiles an optional WebKit version probe that needs the GTK4 and WebKitGTK
