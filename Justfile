@@ -65,40 +65,52 @@ _build-setup:
     podman_build --pull=always -f tools/Containerfile.00-base-os -t sakura-dev-tools:00-base-os \
         --build-arg DEBIAN_TAG .
 
-    pdf2htmlex_builder_pid=
+    builder_pids=()
+    start_builder() {
+        local stage="$1"
+        shift
+        (exec podman build "${podman_build_args[@]}" \
+            -f "tools/Containerfile.$stage" -t "sakura-dev-tools:$stage" "$@" .) &
+        builder_pids+=("$!")
+    }
     cleanup() {
-        status=$?
-        if [[ -n "${pdf2htmlex_builder_pid}" ]]; then
-            kill "${pdf2htmlex_builder_pid}" 2>/dev/null || true
-            wait "${pdf2htmlex_builder_pid}" 2>/dev/null || true
-        fi
-        exit "${status}"
+        local status=$?
+        trap - EXIT
+        for pid in "${builder_pids[@]}"; do
+            kill "$pid" 2>/dev/null || true
+            wait "$pid" 2>/dev/null || true
+        done
+        exit "$status"
     }
     trap cleanup EXIT
+    trap 'exit 130' INT
+    trap 'exit 143' TERM
 
-    podman_build -f tools/Containerfile.01a-pdf2htmlex-builder \
-        -t sakura-dev-tools:01a-pdf2htmlex-builder \
-        --build-arg PDF2HTMLEX_COMMIT . &
-    pdf2htmlex_builder_pid=$!
-
+    start_builder 01a-pdf2htmlex-builder --build-arg PDF2HTMLEX_COMMIT
+    start_builder 01b-drawio-builder --build-arg DRAWIO_VERSION
+    start_builder 01c-proverif-builder --build-arg PROVERIF_VERSION --build-arg PROVERIF_SHA256
     podman_build -f tools/Containerfile.01-mise -t sakura-dev-tools:01-mise \
         --build-arg MISE_VERSION .
+
+    start_builder 02a-android-builder \
+        --build-arg ANDROID_PACKAGES --build-arg ANDROID_SYSTEM_IMAGE \
+        --build-arg ANDROID_COMMAND_LINE_TOOLS_URL --build-arg ANDROID_COMMAND_LINE_TOOLS_SHA1 \
+        --build-arg ANDROID_PLATFORM_TOOLS_URL --build-arg ANDROID_PLATFORM_TOOLS_SHA1 \
+        --build-arg ANDROID_EMULATOR_URL --build-arg ANDROID_EMULATOR_SHA1
     podman_build -f tools/Containerfile.02-rust -t sakura-dev-tools:02-rust \
         --build-arg RUST_NIGHTLY_VERSION .
 
-    podman_build -f tools/Containerfile.03-go -t sakura-dev-tools:03-go .
+    for index in "${!builder_pids[@]}"; do
+        pid="${builder_pids[$index]}"
+        status=0
+        wait "$pid" || status=$?
+        unset 'builder_pids[index]'
+        if (( status != 0 )); then
+            exit "$status"
+        fi
+    done
 
-    podman_build -f tools/Containerfile.04-android \
-        -t sakura-dev-tools:04-android .
-
-    wait "${pdf2htmlex_builder_pid}"
-    pdf2htmlex_builder_pid=
-
-    podman_build -f tools/Containerfile.05-pdf2htmlex \
-        -t sakura-dev-tools:05-pdf2htmlex .
-
-    podman_build -f tools/Containerfile.zz-tools -t sakura-dev-tools:latest-all \
-        --build-arg DRAWIO_VERSION --build-arg PROVERIF_VERSION --build-arg PROVERIF_SHA256 .
+    podman_build -f tools/Containerfile.zz-tools -t sakura-dev-tools:latest-all .
     # Flatten the completed image without rerunning installation or losing metadata.
     printf 'FROM sakura-dev-tools:latest-all\n' | \
         podman_build --pull=never --squash-all -f - -t sakura-dev-tools:latest .

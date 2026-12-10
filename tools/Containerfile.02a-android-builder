@@ -1,0 +1,27 @@
+FROM sakura-dev-tools:01-mise
+
+ARG ANDROID_PACKAGES
+ARG ANDROID_SYSTEM_IMAGE
+ARG ANDROID_COMMAND_LINE_TOOLS_URL
+ARG ANDROID_COMMAND_LINE_TOOLS_SHA1
+ARG ANDROID_PLATFORM_TOOLS_URL
+ARG ANDROID_PLATFORM_TOOLS_SHA1
+ARG ANDROID_EMULATOR_URL
+ARG ANDROID_EMULATOR_SHA1
+
+ENV ANDROID_HOME=/opt/android-sdk
+ENV ANDROID_USER_HOME=/root/.android
+ENV ANDROID_AVD_HOME=$ANDROID_USER_HOME/avd
+ENV ANDROID_NDK_HOME=/artifacts/opt/android-ndk
+
+COPY tools/install-android.py /toolchain/android/
+
+RUN set -eux; \
+    mkdir -p /artifacts/opt /artifacts/root "$ANDROID_HOME" "$ANDROID_AVD_HOME"; \
+    if [ "$(dpkg --print-architecture)" = amd64 ]; then \
+        python3 /toolchain/android/install-android.py; \
+    else \
+        echo 'Android SDK, NDK and emulator require the linux/amd64 image.'; \
+    fi; \
+    mv "$ANDROID_HOME" /artifacts/opt/; \
+    mv "$ANDROID_USER_HOME" /artifacts/root/

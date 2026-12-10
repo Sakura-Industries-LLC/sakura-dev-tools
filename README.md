@@ -12,14 +12,12 @@ Everything that ends up inside the final image lives under `tools/`; everything 
 
 * `tools/Containerfile.00-base-os` - Debian base layer with native build dependencies.
 * `tools/Containerfile.01-mise` - installs the pinned mise release and every tool pinned in `mise.toml`.
-* `tools/Containerfile.01a-pdf2htmlex-builder` - builds the pdf2htmlEX runtime artifacts from the base OS.
+* `tools/Containerfile.01a-pdf2htmlex-builder` - builds the pdf2htmlEX runtime artifacts.
+* `tools/Containerfile.01b-drawio-builder` - downloads and extracts the draw.io desktop exporter.
+* `tools/Containerfile.01c-proverif-builder` - builds ProVerif with OCaml.
 * `tools/Containerfile.02-rust` - adds a nightly Rust toolchain for `rustfmt`.
-* `tools/Containerfile.03-go` - Go tooling layer:
-  copies `go/check_go_licenses.py` into `/root/go` so it is on `PATH` for downstream Go projects.
-  `gopls` and `cyclonedx-gomod` are installed at the mise layer via `mise.toml`.
-* `tools/Containerfile.04-android` - installs the Android SDK, NDK, emulator, and phone/tablet virtual devices on AMD64.
-* `tools/Containerfile.05-pdf2htmlex` - copies the pdf2htmlEX runtime artifacts without build dependencies.
-* `tools/Containerfile.zz-tools` - the final layered `sakura-dev-tools:latest-all` image, with `/repo` as the working directory.
+* `tools/Containerfile.02a-android-builder` - prepares the Android SDK, NDK, emulator, and virtual devices on AMD64.
+* `tools/Containerfile.zz-tools` - assembles the final image with the builders' artifacts and Go license checker.
 * `tools/outdated.py` - reports which pinned versions in `.env` and `mise.toml` have newer upstream releases;
   supports `--update` to refresh them.
 * `Justfile` - host entry points for building the image and running the containerized moon tasks.
@@ -29,23 +27,19 @@ Everything that ends up inside the final image lives under `tools/`; everything 
 
 ## Layer naming
 
-The Containerfile prefix is load-bearing.
-Each layer names a stage in a fixed order, and the final `zz-tools` image is what consumers mount:
+Stage numbers without a letter mark the main image chain.
+Lettered stages share the main stage's parent and produce artifacts for final assembly.
 
-| Prefix | Role                                                                                  |
-| ------ | ------------------------------------------------------------------------------------- |
-| `00-`  | OS / native build dependencies (Debian).                                               |
-| `01-`  | `mise` toolchain manager and everything pinned in `mise.toml`.                     |
-| `01a-` | Disposable pdf2htmlEX builder layer.                                                |
-| `02-`  | Dated nightly Rust toolchain.                                                        |
-| `03-`  | Go tooling layer: ships `check_go_licenses.py`.                                       |
-| `04-`  | Android SDK, NDK, and emulator layer (AMD64).                                         |
-| `05-`  | pdf2htmlEX runtime layer.                                                           |
-| `zz-`  | Final aggregated image, with `/repo` prepared for downstream mounts.                  |
+| Prefix | Main image chain | Parallel builders |
+| ------ | ---------------- | ----------------- |
+| `00` | Debian and native dependencies | |
+| `01` | mise and pinned tools | pdf2htmlEX, draw.io, and ProVerif |
+| `02` | Rust nightly | Android |
+| `zz` | Final assembly | |
 
-`just build-setup` starts the pdf2htmlEX builder after the base OS, in parallel with the main toolchain layers.
-After Go and Android are installed, it waits for the pdf2htmlEX builder before copying its runtime artifacts into the image.
-New layers go between `02-` and `zz-`; the numeric prefix is the build order, so the final image is always last.
+After the base image builds, `just build-setup` starts the PDF, draw.io, and ProVerif builders alongside mise.
+Once mise provides Java, the Android builder runs alongside Rust nightly.
+The final stage waits for all builders, collects their runtime artifacts, and is then squashed into `sakura-dev-tools:latest`.
 
 ## Building
 

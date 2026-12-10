@@ -1,0 +1,17 @@
+FROM sakura-dev-tools:00-base-os
+
+ARG PROVERIF_VERSION
+ARG PROVERIF_SHA256
+
+RUN set -eux; \
+    apt-get update; \
+    apt-get install -y --no-install-recommends ocaml; \
+    mkdir /tmp/proverif; \
+    cd /tmp/proverif; \
+    curl --fail --location --retry 3 \
+        "https://proverif.inria.fr/proverif${PROVERIF_VERSION}.tar.gz" --output source.tar.gz; \
+    printf '%s  %s\n' "$PROVERIF_SHA256" source.tar.gz | sha256sum --check; \
+    tar -xzf source.tar.gz --strip-components=1 --no-same-owner; \
+    ./build -nointeract native; \
+    install -Dm755 proverif /artifacts/bin/proverif; \
+    install -Dm644 LICENSE /artifacts/doc/LICENSE

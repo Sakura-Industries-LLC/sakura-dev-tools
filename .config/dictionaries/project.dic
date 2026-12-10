@@ -42,6 +42,7 @@ kizz
 kvm
 ldconfig
 libasound
+libatspi
 libbluetooth
 libbz
 libc
@@ -57,6 +58,7 @@ libgl
 libharfbuzz
 libjpeg
 libncursesw
+libnotify
 libnss
 libpango
 libpangoft
@@ -64,7 +66,9 @@ libpcre
 libpulse
 libreadline
 librsvg
+libsecret
 libsqlite
+libuuid
 libvulkan
 libx
 libxcb
@@ -74,6 +78,7 @@ libxi
 libxkbcommon
 libxrandr
 libxrender
+libxss
 libxtst
 libzstd
 licence
@@ -95,6 +100,7 @@ opam
 opentofu
 outputdir
 pandoc
+pids
 pipefail
 poppler
 prototools

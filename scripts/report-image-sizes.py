@@ -10,6 +10,7 @@
 from __future__ import annotations
 
 import json
+from pathlib import Path
 import re
 import subprocess
 from dataclasses import dataclass
@@ -95,12 +96,14 @@ def main() -> int:
 
 
 def find_images() -> list[ImageSize]:
+    tools = Path(__file__).resolve().parent.parent / "tools"
+    stages = {path.name.removeprefix("Containerfile.") for path in tools.glob("Containerfile.*")}
     images: list[ImageSize] = []
     for reference in podman_references():
         if not reference.startswith(IMAGE_PREFIX):
             continue
         name = reference.removeprefix(IMAGE_PREFIX)
-        if LAYER_PATTERN.fullmatch(name) is None:
+        if name not in stages or LAYER_PATTERN.fullmatch(name) is None:
             continue
         images.append(ImageSize(name=name, size=inspect_size(reference)))
     return sorted(images, key=lambda image: (image.stage_number, image.name))

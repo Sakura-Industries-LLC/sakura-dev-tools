@@ -6,4 +6,4 @@ set -eu
 if [ "$(id -u)" -eq 0 ]; then
     set -- --no-sandbox "$@"
 fi
-exec xvfb-run -a /usr/bin/drawio --disable-gpu "$@"
+exec xvfb-run -a /opt/drawio/drawio --disable-gpu "$@"

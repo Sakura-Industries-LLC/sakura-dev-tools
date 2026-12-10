@@ -1,0 +1,12 @@
+FROM sakura-dev-tools:00-base-os
+
+ARG DRAWIO_VERSION
+
+RUN set -eux; \
+    architecture="$(dpkg --print-architecture)"; \
+    case "$architecture" in amd64|arm64) ;; *) exit 1 ;; esac; \
+    curl --fail --location --retry 3 \
+        "https://github.com/jgraph/drawio-desktop/releases/download/v${DRAWIO_VERSION}/drawio-${architecture}-${DRAWIO_VERSION}.deb" \
+        --output /tmp/drawio.deb; \
+    dpkg-deb --extract /tmp/drawio.deb /artifacts; \
+    rm /tmp/drawio.deb
