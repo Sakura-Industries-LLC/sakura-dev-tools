@@ -7,6 +7,7 @@ ENV PATH=/usr/local/bin:$PATH
 RUN set -eux; \
     apt-get update; \
     apt-get install -y --no-install-recommends \
+        asciinema \
         autoconf \
         bash \
         ca-certificates \
