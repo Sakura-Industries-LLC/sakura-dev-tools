@@ -7,14 +7,14 @@
 "conda:git" = { version = "2.56.1", channel = "conda-forge" }
 "conda:git-lfs" = { version = "3.8.1", channel = "conda-forge" }
 # Kizz's tracer supports only Linux x86_64.
-"github:Sakura-Industries-LLC/kizz" = { version = "0.0.11", os = ["linux/x64"], strip_components = 1, bin_path = ".", filter_bins = "kizz" }
+"github:Sakura-Industries-LLC/kizz" = { version = "0.1.1", os = ["linux/x64"], strip_components = 1, bin_path = ".", filter_bins = "kizz" }
 "github:Sakura-Industries-LLC/CBORK" = { version = "0.0.28", strip_components = 1, bin_path = ".", filter_bins = "cbork" }
 "aqua:rvben/rumdl" = "0.4.2"
-"node" = "26.15.0"
+"node" = "26.15.1"
 "npm:npm" = "12.2.3"
 "rust" = { version = "1.100.1", profile = "default", targets = ["x86_64-unknown-linux-musl", "aarch64-unknown-linux-musl", "x86_64-pc-windows-msvc", "x86_64-apple-darwin", "aarch64-apple-darwin"] }
 "aqua:nextest-rs/nextest/cargo-nextest" = "0.9.154"
-"cargo:cargo-zigbuild" = "0.25.0"
+"cargo:cargo-zigbuild" = "0.25.1"
 "cargo:cargo-xwin" = "0.25.0"
 "go" = "1.27.5"
 "go:golang.org/x/tools/gopls" = "0.25.0"
@@ -22,10 +22,10 @@
 "aqua:vektra/mockery" = "3.9.2"
 "github:CycloneDX/cyclonedx-gomod" = "1.12.0"
 "github:quarto-dev/quarto-cli" = { version = "1.11.9", strip_components = 1, bin_path = "bin", matching = "linux-" }
-"aqua:gohugoio/hugo" = "0.172.3"
-"aqua:sass/dart-sass" = "1.109.0"
+"aqua:gohugoio/hugo" = "0.172.4"
+"aqua:sass/dart-sass" = "2.2.0"
 "aqua:getzola/zola" = "0.23.6"
-"github:jgm/pandoc" = { version = "3.14", strip_components = 1, bin_path = "bin", matching = "linux-" }
+"github:jgm/pandoc" = { version = "3.15", strip_components = 1, bin_path = "bin", matching = "linux-" }
 "aqua:typst/typst" = "0.15.1"
 "aqua:typstyle-rs/typstyle" = "0.15.4"
 "aqua:Myriad-Dreamin/tinymist" = "0.15.14"
@@ -34,7 +34,7 @@
 "python" = "3.15.3"
 "pypi:robotframework" = "7.5.1"
 "zig" = "0.17.1"
-"aqua:opentofu/opentofu" = "1.13.11"
+"aqua:opentofu/opentofu" = "1.13.12"
 "aqua:zellij-org/zellij" = "0.46.1"
 # 0.82.0 has a mismatched signing identity; tools/outdated.py skips that release.
 "aqua:max-sixty/worktrunk" = "0.85.1"
@@ -47,9 +47,9 @@
 "npm:yaml-language-server" = "2.0.0"
 "aqua:cargo-bins/cargo-binstall" = "1.30.0"
 "aqua:EmbarkStudios/cargo-deny" = "0.22.3"
-"aqua:astral-sh/ruff" = "0.17.7"
-"aqua:astral-sh/uv" = "0.13.16"
-"aqua:astral-sh/ty" = "1.4.0"
+"aqua:astral-sh/ruff" = "0.17.8"
+"aqua:astral-sh/uv" = "0.14.0"
+"aqua:astral-sh/ty" = "1.5.0"
 
 # The Wails CLI is a pure-Go build tool, but with cgo enabled its Linux build
 # compiles an optional WebKit version probe that needs the GTK4 and WebKitGTK
