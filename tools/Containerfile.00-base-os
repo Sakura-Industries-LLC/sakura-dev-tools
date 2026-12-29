@@ -75,6 +75,7 @@ RUN set -eux; \
         llvm \
         make \
         netbase \
+        netcat-openbsd \
         openssh-client \
         openssl \
         pkg-config \
