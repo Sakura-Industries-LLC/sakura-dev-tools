@@ -6,20 +6,20 @@
 "github:moonrepo/moon" = { version = "2.6.10", matching = "moon_cli-", rename_exe = "moon" }
 "conda:git" = { version = "2.56.1", channel = "conda-forge" }
 "conda:git-lfs" = { version = "3.8.1", channel = "conda-forge" }
-# Kizz's tracer supports only Linux x86_64.
-"github:Sakura-Industries-LLC/kizz" = { version = "0.1.1", os = ["linux/x64"], strip_components = 1, bin_path = ".", filter_bins = "kizz" }
+# MKUltra's tracer supports only Linux x86_64.
+"github:Sakura-Industries-LLC/mkultra" = { version = "0.2.0", os = ["linux/x64"], strip_components = 1, bin_path = ".", filter_bins = "mku" }
 "github:Sakura-Industries-LLC/CBORK" = { version = "0.0.28", strip_components = 1, bin_path = ".", filter_bins = "cbork" }
-"aqua:rvben/rumdl" = "0.4.4"
+"aqua:rvben/rumdl" = "0.4.5"
 "node" = "26.15.1"
 "npm:npm" = "12.2.3"
 "rust" = { version = "1.101.0", profile = "default", targets = ["x86_64-unknown-linux-musl", "aarch64-unknown-linux-musl", "x86_64-pc-windows-msvc", "x86_64-apple-darwin", "aarch64-apple-darwin"] }
-"aqua:nextest-rs/nextest/cargo-nextest" = "0.9.154"
+"aqua:nextest-rs/nextest/cargo-nextest" = "0.9.155"
 "cargo:cargo-zigbuild" = "0.25.1"
 "cargo:cargo-xwin" = "0.25.0"
 "go" = "1.27.5"
 "go:golang.org/x/tools/gopls" = "0.25.0"
 "aqua:golangci/golangci-lint" = "2.16.0"
-"aqua:vektra/mockery" = "3.9.2"
+"aqua:vektra/mockery" = "3.10.0"
 "github:CycloneDX/cyclonedx-gomod" = "1.12.0"
 "github:quarto-dev/quarto-cli" = { version = "1.11.10", strip_components = 1, bin_path = "bin", matching = "linux-" }
 "aqua:gohugoio/hugo" = "0.173.2"

@@ -88,10 +88,12 @@ lld
 llvm
 mise
 mktemp
+mkultra
 moonrepo
 msvc
 ndk
 netbase
+netcat
 nextest
 nointeract
 noninteractive
