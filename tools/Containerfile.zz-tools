@@ -11,6 +11,7 @@ ENV ANDROID_NDK_ROOT=$ANDROID_NDK_HOME
 ENV NDK_HOME=$ANDROID_NDK_HOME
 ENV PATH="$ANDROID_HOME/cmdline-tools/latest/bin:$ANDROID_HOME/platform-tools:$ANDROID_HOME/emulator:$ANDROID_NDK_HOME:/root/go:$PATH"
 ENV GOBIN=/usr/local/bin
+ENV SDKROOT=/opt/MacOSX.sdk
 
 COPY go/ /root/go
 COPY --from=sakura-dev-tools:02a-android-builder /artifacts/opt/ /opt/
@@ -30,6 +31,7 @@ COPY --from=sakura-dev-tools:01b-drawio-builder /artifacts/opt/drawio/ /opt/draw
 COPY --chmod=755 tools/drawio.sh /usr/local/bin/drawio
 COPY --from=sakura-dev-tools:01c-proverif-builder /artifacts/bin/proverif /usr/local/bin/proverif
 COPY --from=sakura-dev-tools:01c-proverif-builder /artifacts/doc/LICENSE /usr/local/share/doc/proverif/LICENSE
+COPY --from=sakura-dev-tools:01d-macos-sdk-builder /artifacts/MacOSX.sdk/ /opt/MacOSX.sdk/
 
 RUN ldconfig && mkdir /repo
 

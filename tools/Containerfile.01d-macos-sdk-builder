@@ -1,0 +1,16 @@
+FROM sakura-dev-tools:00-base-os
+
+ARG MACOS_SDK_VERSION
+ARG MACOS_SDK_SHA256
+
+RUN set -eux; \
+    sdk="MacOSX${MACOS_SDK_VERSION}.sdk"; \
+    archive="/tmp/${sdk}.tar.xz"; \
+    curl --fail --location --retry 3 --output "$archive" \
+        "https://github.com/joseluisq/macosx-sdks/releases/download/${MACOS_SDK_VERSION}/${sdk}.tar.xz"; \
+    printf '%s  %s\n' "$MACOS_SDK_SHA256" "$archive" | sha256sum --check; \
+    mkdir -p /artifacts; \
+    tar -xJf "$archive" --no-same-owner -C /artifacts; \
+    test -f "/artifacts/${sdk}/usr/include/sys/syscall.h"; \
+    mv "/artifacts/${sdk}" /artifacts/MacOSX.sdk; \
+    rm "$archive"

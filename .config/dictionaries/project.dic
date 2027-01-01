@@ -4,8 +4,10 @@ arm64
 asciinema
 avd
 avdmanager
+bindgen
 binfmt
 binstall
+biomejs
 cbork
 cmdline
 conda
@@ -15,6 +17,7 @@ dotenv
 dpkg
 drawio
 dreamin
+es6js
 esac
 ewhauser
 fatalf
@@ -39,6 +42,7 @@ ifdef
 javac
 jdk
 jgraph
+joseluisq
 kizz
 kvm
 ldconfig
@@ -86,6 +90,7 @@ licence
 licences
 lld
 llvm
+macosx
 mise
 mktemp
 mkultra
@@ -120,6 +125,7 @@ sdkmanager
 sdkroot
 shasums
 swiftshader
+syscall
 temurin
 texlive
 tinymist

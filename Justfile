@@ -89,6 +89,7 @@ _build-setup:
     start_builder 01a-pdf2htmlex-builder --build-arg PDF2HTMLEX_COMMIT
     start_builder 01b-drawio-builder --build-arg DRAWIO_VERSION
     start_builder 01c-proverif-builder --build-arg PROVERIF_VERSION --build-arg PROVERIF_SHA256
+    start_builder 01d-macos-sdk-builder --build-arg MACOS_SDK_VERSION --build-arg MACOS_SDK_SHA256
     podman_build -f tools/Containerfile.01-mise -t sakura-dev-tools:01-mise \
         --build-arg MISE_VERSION .
 

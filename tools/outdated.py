@@ -204,13 +204,28 @@ def latest_proverif_pins() -> dict[str, str]:
     return {"PROVERIF_VERSION": version[1], "PROVERIF_SHA256": checksum[1]}
 
 
+def latest_macos_sdk_pins(*, github_token: str | None = None) -> dict[str, str]:
+    """Resolve the SDK archive version and digest from the same release asset."""
+    release = github_release("joseluisq/macosx-sdks", "latest", github_token=github_token)
+    version = release["tag_name"]
+    if not re.fullmatch(r"[0-9]+(?:\.[0-9]+)+", version):
+        raise RuntimeError(f"Unexpected macOS SDK release tag: {version}")
+    archive = f"MacOSX{version}.sdk.tar.xz"
+    digest = next((asset.get("digest") for asset in release["assets"]
+                   if asset["name"] == archive and asset["state"] == "uploaded"), None)
+    if not digest or not re.fullmatch(r"sha256:[0-9a-f]{64}", digest):
+        raise RuntimeError(f"Missing SHA-256 digest for macOS SDK asset {archive}")
+    return {"MACOS_SDK_VERSION": version, "MACOS_SDK_SHA256": digest.removeprefix("sha256:")}
+
+
 def update_image_pins(env_path: Path, *, update: bool, github_token: str | None = None) -> None:
     """Resolve tools installed by dedicated image stages from their upstreams."""
     with urllib.request.urlopen("https://static.rust-lang.org/dist/channel-rust-nightly.toml", timeout=30) as response:
         nightly = "nightly-" + tomllib.loads(response.read().decode())["date"]
     values = {"MISE_VERSION": latest_github_release("jdx/mise", github_token=github_token),
               "DRAWIO_VERSION": latest_github_release("jgraph/drawio-desktop", github_token=github_token),
-              "RUST_NIGHTLY_VERSION": nightly, **latest_proverif_pins()}
+              "RUST_NIGHTLY_VERSION": nightly, **latest_proverif_pins(),
+              **latest_macos_sdk_pins(github_token=github_token)}
     current = read_env(env_path)
     for key, value in values.items():
         print_version(key, current.get(key, "<unset>"), value)

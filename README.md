@@ -15,6 +15,7 @@ Everything that ends up inside the final image lives under `tools/`; everything 
 * `tools/Containerfile.01a-pdf2htmlex-builder` - builds the pdf2htmlEX runtime artifacts.
 * `tools/Containerfile.01b-drawio-builder` - downloads and extracts the draw.io desktop exporter.
 * `tools/Containerfile.01c-proverif-builder` - builds ProVerif with OCaml.
+* `tools/Containerfile.01d-macos-sdk-builder` - downloads and verifies the pinned macOS SDK.
 * `tools/Containerfile.02-rust` - adds a nightly Rust toolchain for `rustfmt`.
 * `tools/Containerfile.02a-android-builder` - prepares the Android SDK, NDK, emulator, and virtual devices on AMD64.
 * `tools/Containerfile.zz-tools` - assembles the final image with the builders' artifacts and Go license checker.
@@ -33,11 +34,11 @@ Lettered stages share the main stage's parent and produce artifacts for final as
 | Prefix | Main image chain | Parallel builders |
 | ------ | ---------------- | ----------------- |
 | `00` | Debian and native dependencies | |
-| `01` | mise and pinned tools | pdf2htmlEX, draw.io, and ProVerif |
+| `01` | mise and pinned tools | pdf2htmlEX, draw.io, ProVerif, and the macOS SDK |
 | `02` | Rust nightly | Android |
 | `zz` | Final assembly | |
 
-After the base image builds, `just build-setup` starts the PDF, draw.io, and ProVerif builders alongside mise.
+After the base image builds, `just build-setup` starts the PDF, draw.io, ProVerif, and macOS SDK builders alongside mise.
 Once mise provides Java, the Android builder runs alongside Rust nightly.
 The final stage waits for all builders, collects their runtime artifacts, and is then squashed into `sakura-dev-tools:latest`.
 
@@ -93,16 +94,22 @@ The pinned stable Rust toolchain includes these cross-compilation targets:
 
 * `x86_64-unknown-linux-musl`
 * `aarch64-unknown-linux-musl`
+* `aarch64-unknown-linux-gnu`
 * `x86_64-pc-windows-msvc`
 * `x86_64-apple-darwin`
 * `aarch64-apple-darwin`
+* `wasm32-unknown-unknown`
 
 `cargo-zigbuild` and `cargo-xwin` are pinned in `mise.toml` and available on the static image `PATH`.
 Use `cargo zigbuild --target aarch64-unknown-linux-musl` for musl builds,
 or `cargo xwin build --target x86_64-pc-windows-msvc` for Windows MSVC builds.
 Zig, Clang, LLD, and LLVM are installed for these cross-compilers.
-`cargo xwin` downloads the Microsoft CRT and Windows SDK into its cache on first use. macOS builds
-that need Apple frameworks require a macOS SDK supplied through `SDKROOT`.
+`cargo xwin` downloads the Microsoft CRT and Windows SDK into its cache on first use.
+The image sets `SDKROOT=/opt/MacOSX.sdk` for macOS cross-compilation.
+`just outdated-update` refreshes the SDK version and its SHA-256 digest together in `.env`.
+
+Mise also installs the `wasm-bindgen` and `biome` commands.
+Projects using `wasm-bindgen` need the CLI version to match their crate version.
 
 The `linux/amd64` image also includes the Android command line tools, platform tools, SDK platform, build tools, NDK, emulator,
 and a Google APIs system image.
