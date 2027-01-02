@@ -44,6 +44,7 @@ jdk
 jgraph
 joseluisq
 kizz
+kotlinc
 kvm
 ldconfig
 libasound
@@ -124,6 +125,7 @@ sakura
 sdkmanager
 sdkroot
 shasums
+stdlib
 swiftshader
 syscall
 temurin

@@ -73,7 +73,12 @@ def main() -> None:
             raise RuntimeError(f"Missing installation for {tool}: {root}")
         (prefix / name).symlink_to(root)
     (prefix / "gradle").symlink_to((binaries / "gradle").resolve().parent.parent)
-    for name in ("java", "javac", "gradle", "node", "npm", "go", "python3", "moon", "just"):
+    kotlin = Path(mise("where", "kotlin")) / "kotlinc"
+    if not (kotlin / "lib/kotlin-stdlib.jar").is_file():
+        raise RuntimeError(f"Missing Kotlin standard library in {kotlin}")
+    (prefix / "kotlin").symlink_to(kotlin)
+
+    for name in ("java", "javac", "gradle", "kotlinc", "node", "npm", "go", "python3", "moon", "just"):
         if not os.access(binaries / name, os.X_OK):
             raise RuntimeError(f"Missing executable after installation: {name}")
 

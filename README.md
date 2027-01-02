@@ -70,7 +70,7 @@ Use them when iterating on the moon tasks themselves.
 
 ## Java and Android
 
-Java 21 (Eclipse Temurin) and Gradle are installed through `mise.toml` on both image architectures.
+Mise installs Java 21 (Eclipse Temurin), Gradle, and the full Kotlin compiler on both architectures.
 Every tool has a definite release version; the image does not use wildcard or latest version requests, or a mise lockfile.
 `just outdated-update` refreshes the exact pins, keeping Java on Temurin 21.
 The image build explicitly trusts `/toolchain/mise.toml` before installing its tools.
@@ -78,7 +78,8 @@ The image build explicitly trusts `/toolchain/mise.toml` before installing its t
 Mise retains complete distributions under `/opt/mise`.
 The build exposes their executables through ordinary links in `/opt/toolchain/bin`, which is on the static image `PATH`.
 Commands run directly without mise shims, shell activation, or `mise exec`, including in noninteractive containers.
-`JAVA_HOME`, `GRADLE_HOME`, and `GOROOT` point to stable distribution links under `/opt/toolchain`.
+`JAVA_HOME`, `GRADLE_HOME`, `KOTLIN_HOME`, and `GOROOT` point to stable distribution links under `/opt/toolchain`.
+The Kotlin distribution provides `kotlinc` on `PATH` and `kotlin-stdlib.jar` under `$KOTLIN_HOME/lib`.
 Npm global installs use `/usr/local`, and Go's `GOBIN` is `/usr/local/bin`; Cargo retains `/root/.cargo` and `/root/.rustup`.
 Gradle projects can continue to use their own Gradle wrapper.
 

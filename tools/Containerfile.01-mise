@@ -53,5 +53,6 @@ RUN set -eux; \
     find /root /opt/mise -type f -iname '*.log' -delete
 
 ENV JAVA_HOME=/opt/toolchain/java
+ENV KOTLIN_HOME=/opt/toolchain/kotlin
 ENV GRADLE_HOME=/opt/toolchain/gradle
 ENV GOROOT=/opt/toolchain/go

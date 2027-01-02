@@ -1,6 +1,7 @@
 # Exact tool versions for the container. Refresh with just outdated-update.
 [tools]
 "java" = "temurin-21.0.13.1+2.0.LTS"
+"kotlin" = "2.5.0"
 "aqua:gradle/gradle-distributions" = "9.9.4"
 "aqua:casey/just" = "1.60.0"
 "github:moonrepo/moon" = { version = "2.6.10", matching = "moon_cli-", rename_exe = "moon" }
